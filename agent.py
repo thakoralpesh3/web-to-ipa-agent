@@ -251,6 +251,9 @@ def main():
     parser.add_argument("--inspect", type=str, help="Inspect website URL, ZIP or directory")
     parser.add_argument("--port", "-p", type=int, default=int(os.environ.get("PORT", 8992)), help="Port for GUI or QR Server")
     parser.add_argument("--no-serve", dest="serve", action="store_false", default=True, help="Do not start Wi-Fi sideload server after build")
+    parser.add_argument("--altstore-feed", action="store_true", help="Generate AltStore/SideStore apps.json & manifest.plist")
+    parser.add_argument("--cloud-macos", type=str, default=None, help="Dispatch GitHub Actions macOS Xcode build for repo (owner/repo)")
+    parser.add_argument("--also-apk", action="store_true", help="Also build Android APK via web-to-apk-agent")
     parser.add_argument("--sync-github", nargs="?", const="", metavar="COMMIT_MSG", help="Commit and push all changes to GitHub origin main")
     parser.add_argument("--watch-sync", action="store_true", help="Start background automatic GitHub sync daemon")
 
@@ -318,6 +321,18 @@ def main():
             theme_color=args.theme
         )
         if res.get("success"):
+            if args.altstore_feed:
+                from web2ipa.extras import generate_altstore_source, generate_ota_manifest_plist
+                out_d = Path(res.get("output_dir", OUTPUT_DIR))
+                ipa_url = res.get("ipa_url", f"https://localhost:{args.port}/app.ipa")
+                generate_altstore_source(args.name or "Web2IPA", args.name or "App", args.bundle_id, args.version, ipa_url, out_d)
+                generate_ota_manifest_plist(ipa_url, args.bundle_id, args.version, args.name or "App", out_d)
+            if args.cloud_macos:
+                from web2ipa.extras import dispatch_macos_cloud_build
+                console.print(f"[cyan]macOS Cloud Build:[/cyan] {dispatch_macos_cloud_build(args.cloud_macos)}")
+            if args.also_apk:
+                from web2ipa.extras import handoff_to_apk_agent
+                console.print(f"[cyan]APK Handoff:[/cyan] {handoff_to_apk_agent(args.url, is_url=True)}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 
@@ -334,6 +349,18 @@ def main():
             theme_color=args.theme
         )
         if res.get("success"):
+            if args.altstore_feed:
+                from web2ipa.extras import generate_altstore_source, generate_ota_manifest_plist
+                out_d = Path(res.get("output_dir", OUTPUT_DIR))
+                ipa_url = res.get("ipa_url", f"https://localhost:{args.port}/app.ipa")
+                generate_altstore_source(args.name or "Web2IPA", args.name or "App", args.bundle_id, args.version, ipa_url, out_d)
+                generate_ota_manifest_plist(ipa_url, args.bundle_id, args.version, args.name or "App", out_d)
+            if args.cloud_macos:
+                from web2ipa.extras import dispatch_macos_cloud_build
+                console.print(f"[cyan]macOS Cloud Build:[/cyan] {dispatch_macos_cloud_build(args.cloud_macos)}")
+            if args.also_apk:
+                from web2ipa.extras import handoff_to_apk_agent
+                console.print(f"[cyan]APK Handoff:[/cyan] {handoff_to_apk_agent(args.url, is_url=True)}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 
