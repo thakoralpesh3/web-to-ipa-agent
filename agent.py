@@ -254,7 +254,8 @@ def main():
     parser.add_argument("--altstore-feed", action="store_true", help="Generate AltStore/SideStore apps.json & manifest.plist")
     parser.add_argument("--cloud-macos", type=str, default=None, help="Dispatch GitHub Actions macOS Xcode build for repo (owner/repo)")
     parser.add_argument("--also-apk", action="store_true", help="Also build Android APK via web-to-apk-agent")
-    parser.add_argument("--capacitor", action="store_true", help="Also scaffold a Capacitor iOS project using ~/capacitor")
+    parser.add_argument("--capacitor", action=argparse.BooleanOptionalAction, default=True, help="Include Capacitor iOS project scaffolding using ~/capacitor (default: enabled)")
+    parser.add_argument("--craft-anything", action=argparse.BooleanOptionalAction, default=True, help="Include Craft Anything clean-room blueprint using ~/craft-anything (default: enabled)")
     parser.add_argument("--sync-github", nargs="?", const="", metavar="COMMIT_MSG", help="Commit and push all changes to GitHub origin main")
     parser.add_argument("--watch-sync", action="store_true", help="Start background automatic GitHub sync daemon")
 
@@ -319,7 +320,9 @@ def main():
             version_name=args.version,
             screen_orientation=args.orientation,
             icon_path=args.icon,
-            theme_color=args.theme
+            theme_color=args.theme,
+            include_capacitor=args.capacitor,
+            include_craft_anything=args.craft_anything
         )
         if res.get("success"):
             if args.altstore_feed:
@@ -335,10 +338,14 @@ def main():
                 from web2ipa.extras import handoff_to_apk_agent
                 console.print(f"[cyan]APK Handoff:[/cyan] {handoff_to_apk_agent(args.url, is_url=True)}")
             if args.capacitor:
-                from web2ipa.capacitor_bridge import scaffold_capacitor_ios
-                cap_out = Path(res.get("output_dir", OUTPUT_DIR)) / f"{args.bundle_id}_capacitor_ios"
-                cap_res = scaffold_capacitor_ios(None, args.name or "Web2IPA", args.bundle_id, cap_out, web_url=args.url)
+                cap_res = res.get("capacitor")
+                if not cap_res:
+                    from web2ipa.capacitor_bridge import scaffold_capacitor_ios
+                    cap_out = Path(res.get("output_dir", OUTPUT_DIR)) / f"{args.bundle_id}_capacitor_ios"
+                    cap_res = scaffold_capacitor_ios(None, args.name or "Web2IPA", args.bundle_id, cap_out, web_url=args.url)
                 console.print(f"[cyan]Capacitor iOS:[/cyan] {cap_res}")
+            if args.craft_anything and res.get("craft_anything"):
+                console.print(f"[cyan]Craft Anything:[/cyan] {res['craft_anything']}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 
@@ -352,7 +359,9 @@ def main():
             version_name=args.version,
             screen_orientation=args.orientation,
             icon_path=args.icon,
-            theme_color=args.theme
+            theme_color=args.theme,
+            include_capacitor=args.capacitor,
+            include_craft_anything=args.craft_anything
         )
         if res.get("success"):
             if args.altstore_feed:
@@ -368,10 +377,14 @@ def main():
                 from web2ipa.extras import handoff_to_apk_agent
                 console.print(f"[cyan]APK Handoff:[/cyan] {handoff_to_apk_agent(args.url, is_url=True)}")
             if args.capacitor:
-                from web2ipa.capacitor_bridge import scaffold_capacitor_ios
-                cap_out = Path(res.get("output_dir", OUTPUT_DIR)) / f"{args.bundle_id}_capacitor_ios"
-                cap_res = scaffold_capacitor_ios(None, args.name or "Web2IPA", args.bundle_id, cap_out, web_url=args.url)
+                cap_res = res.get("capacitor")
+                if not cap_res:
+                    from web2ipa.capacitor_bridge import scaffold_capacitor_ios
+                    cap_out = Path(res.get("output_dir", OUTPUT_DIR)) / f"{args.bundle_id}_capacitor_ios"
+                    cap_res = scaffold_capacitor_ios(None, args.name or "Web2IPA", args.bundle_id, cap_out, web_url=args.url)
                 console.print(f"[cyan]Capacitor iOS:[/cyan] {cap_res}")
+            if args.craft_anything and res.get("craft_anything"):
+                console.print(f"[cyan]Craft Anything:[/cyan] {res['craft_anything']}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 

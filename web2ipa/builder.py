@@ -54,7 +54,9 @@ class IPABuilder:
         remote_url: Optional[str] = None,
         theme_color: str = "#000000",
         extra_permissions: Optional[List[str]] = None,
-        session_id: Optional[str] = None
+        session_id: Optional[str] = None,
+        include_capacitor: bool = True,
+        include_craft_anything: bool = True
     ) -> Dict[str, Any]:
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         PERSISTENT_WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
@@ -300,6 +302,43 @@ class IPABuilder:
             ipa_size_mb=round(ipa_size_mb, 2)
         )
 
+        capacitor_result = None
+        if include_capacitor:
+            try:
+                from web2ipa.capacitor_bridge import scaffold_capacitor_ios
+                cap_out = OUTPUT_DIR / f"{clean_bundle_id}_capacitor_ios"
+                capacitor_result = scaffold_capacitor_ios(
+                    None if remote_url else Path(source_dir),
+                    clean_app_name,
+                    clean_bundle_id,
+                    cap_out,
+                    web_url=remote_url,
+                )
+                if capacitor_result.get("status") == "success":
+                    self.log(f"⚡ Capacitor iOS (SPM) project scaffolded: {cap_out.name}", 96)
+            except Exception as exc:
+                capacitor_result = {"status": "error", "error": str(exc)}
+
+        craft_anything_result = None
+        if include_craft_anything:
+            try:
+                from web2ipa.craft_anything_bridge import craft_ios_blueprint
+                craft_anything_result = craft_ios_blueprint(
+                    source_dir=None if remote_url else Path(source_dir),
+                    app_name=clean_app_name,
+                    bundle_id=clean_bundle_id,
+                    output_dir=OUTPUT_DIR,
+                    web_url=remote_url,
+                    framework=framework,
+                    permissions=permissions,
+                    repairs=repairs,
+                    ipa_path=final_ipa_path,
+                )
+                if craft_anything_result.get("status") == "success":
+                    self.log("🛠️ Craft Anything clean-room blueprint generated", 97)
+            except Exception as exc:
+                craft_anything_result = {"status": "error", "error": str(exc)}
+
         self.log(f"🌱 Evolution Level: {growth_data['level']} ({growth_data['rank']}) | Total Exp: {growth_data['xp']} XP", 98)
         self.log(f"🎉 Build Successful! Generated: {out_ipa_name}, {out_mobileconfig_name}, and {out_zip_name}", 100)
 
@@ -321,7 +360,9 @@ class IPABuilder:
             "framework": framework,
             "repairs": repairs,
             "permissions": permissions,
-            "evolution": growth_data
+            "evolution": growth_data,
+            "capacitor": capacitor_result,
+            "craft_anything": craft_anything_result
         }
 
     def build_from_url(
@@ -335,7 +376,9 @@ class IPABuilder:
         screen_orientation: str = "sensor",
         icon_path: Optional[str] = None,
         theme_color: Optional[str] = None,
-        extra_permissions: Optional[List[str]] = None
+        extra_permissions: Optional[List[str]] = None,
+        include_capacitor: bool = True,
+        include_craft_anything: bool = True
     ) -> Dict[str, Any]:
         self.log(f"🔍 Deeply Inspecting iOS target URL: {url}...", 10)
         blueprint = iOSAppInspector.inspect_url(url)
@@ -377,7 +420,9 @@ class IPABuilder:
                 icon_path=final_icon_path,
                 remote_url=url,
                 theme_color=final_theme_color,
-                extra_permissions=detected_perms
+                extra_permissions=detected_perms,
+                include_capacitor=include_capacitor,
+                include_craft_anything=include_craft_anything
             )
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
