@@ -33,3 +33,18 @@ def test_scaffold_capacitor_android_and_ree(tmp_path):
     ree = analyze_artifact(target_path=src, web_url="https://example.com")
     assert ree["status"] == "success"
     assert "runApp" in ree["discovered_functions"]
+
+
+def test_fullscreen_main_activity_and_tv_bridge(tmp_path):
+    from web2ipa.capacitor_bridge import _inject_tv_bridge, _write_fullscreen_main_activity
+
+    www = tmp_path / "www"
+    www.mkdir()
+    (www / "index.html").write_text("<html><body></body></html>")
+    _inject_tv_bridge(www)
+    assert "capacitor-tv-bridge.js" in (www / "index.html").read_text()
+
+    android = tmp_path / "android"
+    _write_fullscreen_main_activity(android, "com.test.ipa", False)
+    java = (android / "app/src/main/java/com/test/ipa/MainActivity.java").read_text()
+    assert "onShowCustomView" in java and "dispatchKeyEvent" in java
