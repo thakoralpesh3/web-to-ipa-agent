@@ -56,7 +56,8 @@ class IPABuilder:
         extra_permissions: Optional[List[str]] = None,
         session_id: Optional[str] = None,
         include_capacitor: bool = True,
-        include_craft_anything: bool = True
+        include_craft_anything: bool = True,
+        include_reverse_engineer: bool = True
     ) -> Dict[str, Any]:
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         PERSISTENT_WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
@@ -339,6 +340,20 @@ class IPABuilder:
             except Exception as exc:
                 craft_anything_result = {"status": "error", "error": str(exc)}
 
+        reverse_engineer_result = None
+        if include_reverse_engineer:
+            try:
+                from web2ipa.reverse_engineer_everything_bridge import analyze_artifact
+                reverse_engineer_result = analyze_artifact(
+                    target_path=None if remote_url else Path(source_dir),
+                    web_url=remote_url,
+                    output_dir=OUTPUT_DIR,
+                )
+                if reverse_engineer_result.get("status") == "success":
+                    self.log("🔎 Reverse-Engineer-Everything analysis report generated", 97)
+            except Exception as exc:
+                reverse_engineer_result = {"status": "error", "error": str(exc)}
+
         self.log(f"🌱 Evolution Level: {growth_data['level']} ({growth_data['rank']}) | Total Exp: {growth_data['xp']} XP", 98)
         self.log(f"🎉 Build Successful! Generated: {out_ipa_name}, {out_mobileconfig_name}, and {out_zip_name}", 100)
 
@@ -362,7 +377,8 @@ class IPABuilder:
             "permissions": permissions,
             "evolution": growth_data,
             "capacitor": capacitor_result,
-            "craft_anything": craft_anything_result
+            "craft_anything": craft_anything_result,
+            "reverse_engineer": reverse_engineer_result
         }
 
     def build_from_url(
@@ -378,7 +394,8 @@ class IPABuilder:
         theme_color: Optional[str] = None,
         extra_permissions: Optional[List[str]] = None,
         include_capacitor: bool = True,
-        include_craft_anything: bool = True
+        include_craft_anything: bool = True,
+        include_reverse_engineer: bool = True
     ) -> Dict[str, Any]:
         self.log(f"🔍 Deeply Inspecting iOS target URL: {url}...", 10)
         blueprint = iOSAppInspector.inspect_url(url)
@@ -422,7 +439,8 @@ class IPABuilder:
                 theme_color=final_theme_color,
                 extra_permissions=detected_perms,
                 include_capacitor=include_capacitor,
-                include_craft_anything=include_craft_anything
+                include_craft_anything=include_craft_anything,
+                include_reverse_engineer=include_reverse_engineer
             )
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)

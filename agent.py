@@ -256,6 +256,7 @@ def main():
     parser.add_argument("--also-apk", action="store_true", help="Also build Android APK via web-to-apk-agent")
     parser.add_argument("--capacitor", action=argparse.BooleanOptionalAction, default=True, help="Include Capacitor iOS project scaffolding using ~/capacitor (default: enabled)")
     parser.add_argument("--craft-anything", action=argparse.BooleanOptionalAction, default=True, help="Include Craft Anything clean-room blueprint using ~/craft-anything (default: enabled)")
+    parser.add_argument("--reverse-engineer", action=argparse.BooleanOptionalAction, default=True, help="Include Reverse-Engineer-Everything analysis using ~/reverse-engineer-everything (default: enabled)")
     parser.add_argument("--sync-github", nargs="?", const="", metavar="COMMIT_MSG", help="Commit and push all changes to GitHub origin main")
     parser.add_argument("--watch-sync", action="store_true", help="Start background automatic GitHub sync daemon")
 
@@ -322,7 +323,8 @@ def main():
             icon_path=args.icon,
             theme_color=args.theme,
             include_capacitor=args.capacitor,
-            include_craft_anything=args.craft_anything
+            include_craft_anything=args.craft_anything,
+            include_reverse_engineer=args.reverse_engineer
         )
         if res.get("success"):
             if args.altstore_feed:
@@ -346,6 +348,8 @@ def main():
                 console.print(f"[cyan]Capacitor iOS:[/cyan] {cap_res}")
             if args.craft_anything and res.get("craft_anything"):
                 console.print(f"[cyan]Craft Anything:[/cyan] {res['craft_anything']}")
+            if args.reverse_engineer and res.get("reverse_engineer"):
+                console.print(f"[cyan]Reverse-Engineer-Everything:[/cyan] {res['reverse_engineer']}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 
@@ -361,7 +365,8 @@ def main():
             icon_path=args.icon,
             theme_color=args.theme,
             include_capacitor=args.capacitor,
-            include_craft_anything=args.craft_anything
+            include_craft_anything=args.craft_anything,
+            include_reverse_engineer=args.reverse_engineer
         )
         if res.get("success"):
             if args.altstore_feed:
@@ -385,6 +390,8 @@ def main():
                 console.print(f"[cyan]Capacitor iOS:[/cyan] {cap_res}")
             if args.craft_anything and res.get("craft_anything"):
                 console.print(f"[cyan]Craft Anything:[/cyan] {res['craft_anything']}")
+            if args.reverse_engineer and res.get("reverse_engineer"):
+                console.print(f"[cyan]Reverse-Engineer-Everything:[/cyan] {res['reverse_engineer']}")
             display_success_and_serve(res, default_port=args.port, wait_for_user=args.serve)
         return
 
